@@ -1,0 +1,19 @@
+-- Volume sample; quality cuts are applied afterwards in src/data.py
+-- Run once per chunk with <LO>, <HI> from chunk_bounds(cfg)
+SELECT source_id,
+       parallax,
+       parallax_error,
+       parallax_over_error,
+       phot_g_mean_mag,
+       bp_rp,
+       ruwe,
+       phot_g_mean_flux_over_error,
+       phot_bp_mean_flux_over_error,
+       phot_rp_mean_flux_over_error,
+       phot_bp_rp_excess_factor
+FROM gaiadr3.gaia_source
+WHERE parallax_over_error > 10
+  AND parallax > 3.3333333333333335
+  AND bp_rp IS NOT NULL
+  AND phot_g_mean_mag IS NOT NULL
+  AND random_index >= <LO> AND random_index < <HI>

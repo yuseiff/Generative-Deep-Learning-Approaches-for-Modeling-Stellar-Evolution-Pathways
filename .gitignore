@@ -1,0 +1,22 @@
+# data and artifacts
+Hygv42*/
+data/raw/
+data/processed/
+runs/
+*.h5
+*.pkl
+*.npy
+*.pt
+*.ckpt
+# python
+__pycache__/
+.ipynb_checkpoints/
+.venv/
+*.egg-info/
+# os / editor
+.DS_Store
+.vscode/
+
+# private manuscript materials (not for the public repo)
+Research/
+manuscript_latex.pdf
