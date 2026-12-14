@@ -1,67 +1,96 @@
-# Generative Deep Learning Approaches for Modeling Stellar Evolution Pathways
+# Benchmarking deep generative models for the color-magnitude distribution of stars
 
-This project implements and compares Generative Adversarial Networks (GANs) and Variational Autoencoders (VAEs) for modeling stellar evolution using the HYG stellar database. The models learn to generate realistic Hertzsprung-Russell diagrams and simulate plausible stellar evolution tracks without explicit physical modeling.
-<img width="800" height="802" alt="Image" src="https://github.com/user-attachments/assets/6dc505ef-aaa6-42f9-aef9-270dfa66b2c0" />
+Work in progress. This repository is being rebuilt from an earlier exploratory GAN-vs-VAE study on the HYG star catalog into a controlled benchmark on Gaia data. Nothing here is a final result yet.
 
-*Standard theoretical HR diagram showing main regions: Main Sequence, Giants, Supergiants, and White Dwarfs*
+## What this project does
 
-## Dataset
+The goal is to learn the joint distribution of stars in the Hertzsprung-Russell (color-magnitude) plane, `(bp_rp, M_G)`, with deep generative models, and to compare them fairly against strong classical baselines.
 
-We used the HYG Stellar Database (v4.2) containing 119,614 stellar entries. After preprocessing and filtering, we focused on these key features:
+Planned comparison:
 
-| mag | absmag | ci   | lum    | dist  | log_lum |
-|-----|--------|------|--------|-------|---------|
-| 5.86 | 5.86   | 0.418 | 1.05   | 10.32 | 0.021   |
-| 4.95 | 4.95   | 0.580 | 1.52   | 10.32 | 0.182   |
-| 5.08 | 5.08   | 0.467 | 1.16   | 10.32 | 0.064   |
-| 5.35 | 5.35   | 0.388 | 0.93   | 10.32 | -0.032  |
-| 4.66 | 4.66   | 0.329 | 1.71   | 10.32 | 0.233   |
+| Family | Models |
+|--------|--------|
+| Classical baselines | Gaussian mixture (BIC-selected), kernel density estimate, normalizing flow |
+| Deep generative models | beta-VAE, stable GAN (WGAN-GP or hinge loss with spectral norm), diffusion model (MLP denoiser) |
 
-*First 5 samples from the preprocessed HYG database*
+Planned evaluation:
+- Fidelity and diversity metrics: sliced Wasserstein, MMD, classifier two-sample test, precision / recall / density / coverage, test log-likelihood where defined.
+- A real-vs-real floor (train vs test) shown beside every metric, plus simple ceilings (shuffled columns, Gaussian fit).
+- Astrophysical checks: main-sequence relation and width, giant branch and red clump, white-dwarf region, isochrone overlay.
+- One downstream task: conditional generation of color given absolute magnitude.
+- 5 seeds and an equal tuning budget for every model.
 
-## Models Trained
+What the study does not claim: that generative models predict stellar evolution, that latent clusters are evolutionary stages, or that the models learn stellar physics. They learn a density over an observed sample, and the paper will be limited to that.
 
-We trained and compared 6 different models with early stopping implemented in all cases:
+## Data
 
-1. **GAN-10e**: Generative Adversarial Network trained for 10 epochs
-2. **GAN-100e (no callbacks)**: GAN trained for 100 epochs without advanced callbacks
-3. **GAN-100e (with callbacks)**: GAN trained for 100 epochs with custom learning rate scheduling and early stopping
-4. **VAE-200e**: Variational Autoencoder trained for 200 epochs
-5. **VAE-300e**: Variational Autoencoder trained for 300 epochs  
-6. **VAE-1000e**: Variational Autoencoder trained for 1000 epochs
+- **Main set:** Gaia DR3 (`gaiadr3.gaia_source`), volume-limited at 300 pc by observed parallax, with astrometric and photometric quality cuts. A server-side count gives 3,467,051 stars after cuts. Nested 200 pc and 100 pc subsets are used for a completeness diagnostic.
+- **Test / replication set:** Gaia DR4 (`gaiadr4.gaia_source`), evaluation only. No training or tuning on DR4. DR4 re-measures many DR3 stars, so this is a cross-release robustness check, not independent data.
+- **Secondary (planned):** HYG v4.2 within a defensible volume, as a link to the earlier work.
+- **Features:** `bp_rp` and `M_G = G + 5 log10(parallax_mas) - 10`. Extinction is ignored, which is a stated limitation at 300 pc.
+- **Split:** deterministic hash of `source_id` (70 / 15 / 15), scaler fit on the training split only.
 
-## Results
+Raw and processed data are not stored in the repository. They are downloaded from the ESA Gaia archive by the scripts. Anonymous queries are capped at 50,000 rows each, so the download uses chunked queries (see `HANDOFF.md`, section 11, for the current state).
 
-### Real vs Synthetic HR Diagram Comparison
-<img width="1452" height="590" alt="Image" src="https://github.com/user-attachments/assets/49e72bf0-5826-4e0e-b129-16d710417716" />
+## Repository layout
 
-*Comparison of real stars (left) and GAN-generated synthetic stars (right) after 100 epochs with callbacks*
-
-### Training History
-<img width="1189" height="390" alt="Image" src="https://github.com/user-attachments/assets/54c91a8f-be5a-435e-be9e-3f980344565b" />
-
-*Training loss history for GAN showing discriminator and generator convergence*
-
-### Latent Space Clustering Analysis
-<img width="936" height="694" alt="Image" src="https://github.com/user-attachments/assets/75e2d0e2-af8a-493c-9e2f-07c68c726573" />
-
-*Clustering analysis of the VAE's latent space. Stars are colored by their cluster assignment, showing that the model automatically learns to separate different stellar types (Main Sequence, Red Giants, White Dwarfs) in a physically meaningful way, which enables the generation of plausible evolution tracks.*
-
-### Stellar Evolution Tracks
-<img width="1189" height="989" alt="Image" src="https://github.com/user-attachments/assets/ad5c2675-9ed7-461a-b5d6-45efa74f7ee9" />
-
-*Generated stellar evolution tracks showing main sequence to red giant and white dwarf transitions*
-
-## Project Structure
 ```
-stellar-evolution-gan/
-├── GANS_version.ipynb # GAN implementation notebook
-├── VAE_version.ipynb # VAE implementation notebook
-├── hyg_v42.csv # HYG stellar database
-├── Results # included all the graphs and the results
-└── README.md # This file
+configs/        dataset and experiment configs (data.yaml)
+data/           query template (raw and processed data are git-ignored)
+src/            library code: Gaia TAP client, data pipeline (metrics and models to come)
+scripts/        runnable scripts: archive probes, dataset build, plots
+results/        small committed outputs (cut table, split sizes, counts, figures)
+results_legacy/ outputs of the earlier HYG study (kept for transparency, not used as evidence)
+notebooks_legacy/ original GAN and VAE notebooks (TensorFlow/Keras)
+tests/          unit tests (to come)
+DECISIONS.md    decisions, cuts and removed claims
+HANDOFF.md      full state of the project, plan, status checklist and session log
 ```
 
-## License
-The HYG database is licensed with the [Creative Commons Attribution-ShareAlike 4.0 license](https://creativecommons.org/licenses/by-sa/4.0/deed.en).
+The earlier work is preserved at the git tag `v0-legacy`.
 
+## Setup
+
+Python 3.10 or newer.
+
+```bash
+git clone https://github.com/yuseiff/Generative-Deep-Learning-Approaches-for-Modeling-Stellar-Evolution-Pathways.git
+cd Generative-Deep-Learning-Approaches-for-Modeling-Stellar-Evolution-Pathways
+git checkout refactor/benchmark
+pip install -r requirements.txt
+```
+
+Run scripts from the repository root, for example:
+
+```bash
+python scripts/gaia_count.py esa      # star counts per distance limit (needs the ESA archive to be up)
+python scripts/gaia_limits.py         # declared TAP row and time limits
+```
+
+The dataset build (`python scripts/make_dataset.py`) is being rewritten to work around the row cap and should not be run until the status checklist in `HANDOFF.md` marks it done.
+
+Note: `astroquery.gaia` is deliberately not used. It contacts the archive at import time and hangs when the archive is in maintenance, so the repository ships a minimal TAP client in `src/gaia_tap.py`.
+
+## Status
+
+Tracked in `HANDOFF.md` (section 9). Summary as of 2026-12-14:
+
+- [x] Legacy work archived and tagged
+- [x] Gaia access, DR3 counts, DR4 column check
+- [~] Data pipeline written, download being rewritten (adaptive chunking)
+- [ ] Metrics and baselines
+- [ ] Deep models (VAE, GAN, diffusion)
+- [ ] Astrophysical validation and downstream task
+- [ ] Manuscript
+
+## Collaboration
+
+Two collaborators work on the branch `refactor/benchmark`. Pull with rebase at the start of every session and push at the end. Rules and the session log are in `HANDOFF.md`.
+
+## License and data
+
+Code is released under the MIT license (see `LICENSE`). Gaia data are provided by ESA/Gaia/DPAC under the terms of the Gaia archive; please acknowledge Gaia (https://www.cosmos.esa.int/gaia) when using results derived from it.
+
+## Citation
+
+No paper is available yet. A citation entry will be added when the preprint is released.
