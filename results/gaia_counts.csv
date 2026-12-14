@@ -1,0 +1,9 @@
+d_max_pc,quality_cuts,n_stars
+100,False,348600
+100,True,207231
+200,False,2158531
+200,True,1322416
+300,False,5606861
+300,True,3467051
+500,False,15309720
+500,True,10291432
