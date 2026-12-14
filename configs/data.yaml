@@ -1,0 +1,19 @@
+release: dr3
+server: esa
+d_max_pc: 300
+parallax_over_error_min: 10
+ruwe_max: 1.4
+g_snr_min: 50
+bp_snr_min: 20
+rp_snr_min: 20
+n_chunks: 16
+random_index_max: 2000000000
+split:
+  train: 0.70
+  val: 0.15
+  test: 0.15
+  seed: 2026
+paths:
+  raw: data/raw/dr3_300pc
+  processed: data/processed/dr3_300pc
+maxrec: 50000

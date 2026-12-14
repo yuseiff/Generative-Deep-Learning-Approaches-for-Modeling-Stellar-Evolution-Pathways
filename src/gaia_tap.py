@@ -26,8 +26,11 @@ def _check_not_html(text):
         raise TapError("Server returned an HTML page (maintenance?): " + text.strip()[:120])
 
 
-def _params(adql):
-    return {"REQUEST": "doQuery", "LANG": "ADQL", "FORMAT": "csv", "QUERY": adql}
+def _params(adql, maxrec=None):
+    p = {"REQUEST": "doQuery", "LANG": "ADQL", "FORMAT": "csv", "QUERY": adql}
+    if maxrec is not None:
+        p["MAXREC"] = str(maxrec)
+    return p
 
 
 def run_sync(adql, server="esa", timeout=120):
@@ -38,8 +41,8 @@ def run_sync(adql, server="esa", timeout=120):
     return pd.read_csv(io.StringIO(r.text))
 
 
-def run_async(adql, server="esa", poll=5, max_wait=3600, timeout=60):
-    r = requests.post(f"{_base(server)}/async", data=_params(adql), timeout=timeout)
+def run_async(adql, server="esa", poll=5, max_wait=3600, timeout=60, maxrec=None):
+    r = requests.post(f"{_base(server)}/async", data=_params(adql, maxrec), timeout=timeout)
     _check_not_html(r.text)
     job = r.url.rstrip("/")
     start = time.time()
